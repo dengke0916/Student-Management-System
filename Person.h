@@ -1,14 +1,12 @@
 #include <string>
+using namespace std;
 class Person{
 private:
-	std::string name;
+	string name;
 	int age;
 
 public:
-	Person(std::string n, int a);
+	Person(string n, int a);
 	void printInfo();
-
-
-
 };
 
