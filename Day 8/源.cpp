@@ -1,18 +1,22 @@
 #include<iostream>
 #include<fstream>
+#include<string>
 using namespace std;
 int main()
 {
-	ofstream fout("text.txt");
-	if (!fout.is_open())
+	ifstream fin("text.txt");
+	if (!fin.is_open())
 	{
-		cout << "无法打开文件进行写入！" << endl;
+		cerr << "无法打开文件进行读取！" << endl;
 		return 1;
 	}
 
-	fout << "Hello File!" << endl;
-	fout.close();
-	cout << "写入完成";
-
+	string line;
+	while (getline(fin, line))
+	{
+         cout << line << endl;
+	}
+    
+	fin.close();
 	return 0;
 }
