@@ -12,7 +12,9 @@ void EXperson::displayinfo()
 
 void EXperson::setage(int a)
 {
-	age = a;
+	if (a >= 0 && a <= 100)
+		age = a;
+	else cout << "无效的年龄";
 }
 
 int EXperson::getage()
