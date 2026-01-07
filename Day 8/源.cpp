@@ -1,22 +1,22 @@
 #include<iostream>
 #include<fstream>
-#include<string>
 using namespace std;
 int main()
 {
-	ifstream fin("text.txt");
-	if (!fin.is_open())
+	ofstream fout("students.csv");
+	if (!fout.is_open())
 	{
-		cerr << "无法打开文件进行读取！" << endl;
+		cerr << "无法打开文件进行写入！" << endl;
 		return 1;
 	}
 
-	string line;
-	while (getline(fin, line))
-	{
-         cout << line << endl;
-	}
-    
-	fin.close();
+	fout << "姓名，年龄，专业" << endl;
+	fout << "张三，20，计算机科学" << endl;
+	fout << "李四，19，软件工程" << endl;
+	fout << "王五，21，信息技术" << endl;
+
+	fout.close();
+
+	cout << "写入students.csv完成" << endl;
 	return 0;
 }
