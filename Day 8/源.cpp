@@ -5,6 +5,31 @@
 using namespace std;
 int main()
 {
+	ofstream fout("student.csv");
+	if (!fout.is_open())
+	{
+		cerr << "无法打开文件进行写入！" << endl;
+		return 1;
+	}
+
+	fout << "姓名,年龄,专业" << endl;
+	string name, major;
+	int age;
+	for (int i = 0; i < 2; i++)
+	{
+		cout << "请输入第" << i + 1 << "个学生的姓名：";
+		cin >> name;
+		cout << "请输入专业：";
+		cin >> major;
+		cout << "请输入年龄：";
+		cin >> age;
+		fout << name << "," << age << "," << major << endl;
+	}
+
+	fout.close();
+	cout << "学生信息已录入students.csv" << endl;
+
+
 	ifstream fin("students.csv");
 	if (!fin.is_open())
 	{
