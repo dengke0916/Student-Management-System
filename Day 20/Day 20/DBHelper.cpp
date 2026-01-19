@@ -1,0 +1,128 @@
+#include"Students.h"
+#include "DBHelper.h"
+#include<iostream>
+#include"sqlite3.h"
+
+
+using namespace std;
+
+DBHelper::DBHelper(): db_(nullptr) {}
+
+DBHelper& DBHelper::getInstance()
+{
+	static DBHelper instance;
+	return instance;
+}
+ 
+bool DBHelper::open(const string& dbFile)
+{
+	int rc = sqlite3_open(dbFile.c_str(), &db_);
+	if (rc != SQLITE_OK)
+	{
+		cerr << "无法打开数据库：" << sqlite3_errmsg << endl;
+		db_ = nullptr;
+		return false;
+	}
+
+	cout << "数据库打开成功" << dbFile << endl;
+	return true;
+}
+
+void DBHelper::close()
+{
+	if (db_)
+	{
+		sqlite3_close(db_);
+		db_ = nullptr;
+		cout << "数据库已关闭" << endl;
+	}
+}
+
+bool DBHelper::execute(const string& sql)
+{
+	if (!db_)
+	{
+		cerr << "数据库未打开" << endl;
+		return false;
+	}
+
+	char* errMsg = nullptr;
+	int rc = sqlite3_exec(db_, sql.c_str(), nullptr, 0, &errMsg);
+	if (rc != SQLITE_OK)
+	{
+		cerr << "SQL错误" << errMsg << endl;
+		sqlite3_free(errMsg);
+		return false;
+	}
+	return true;
+}   
+
+DBHelper::~DBHelper()
+{
+	close();
+}
+
+bool DBHelper::init()
+{
+	const char* sql = R"(
+        CREATE TABLE IF NOT EXISTS Student (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            age INTEGER,
+            major TEXT
+        );
+    )";
+	return execute(sql);
+}
+
+bool DBHelper::addStudent(Students& student)
+{
+	if (!db_) return false;
+
+	const char* sql = "INSERT INTO Student(name, age, major) VALUES (?, ?, ?);";
+	sqlite3_stmt* stmt = nullptr;
+
+	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+		std::cerr << "Prepare failed: " << sqlite3_errmsg(db_) << std::endl;
+		return false;
+	}
+
+	sqlite3_bind_text(stmt, 1, student.getName().c_str(), -1, SQLITE_TRANSIENT);
+	sqlite3_bind_int(stmt, 2, student.getAge());
+	sqlite3_bind_text(stmt, 3, student.getMajor().c_str(), -1, SQLITE_TRANSIENT);
+
+	if (sqlite3_step(stmt) != SQLITE_DONE) {
+		std::cerr << "Insert failed: " << sqlite3_errmsg(db_) << std::endl;
+		sqlite3_finalize(stmt);
+		return false;
+	}
+
+	// 获取自增 ID
+	int newId = static_cast<int>(sqlite3_last_insert_rowid(db_));
+	student.setId(newId);
+
+	sqlite3_finalize(stmt);
+	return true;
+}
+
+void DBHelper::displayALL()
+{
+	const char* sql = "SELECT id,name,age,major FROM Student";
+	sqlite3_stmt* stmt = nullptr;
+
+	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+		cerr << "Prepare failed: " << sqlite3_errmsg(db_) << endl;
+		return ;
+	}
+
+	while (sqlite3_step(stmt)==SQLITE_ROW)
+	{
+		int id = sqlite3_column_int(stmt, 0);
+		const char* name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
+		int age = sqlite3_column_int(stmt, 2);
+		const char* major = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+		cout << id << "\t" << name << "\t" << age << "\t" << major << endl;
+	}
+
+	sqlite3_finalize(stmt);
+}
