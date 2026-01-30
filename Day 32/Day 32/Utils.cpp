@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include"Utils.h"
+#include"Logger.h"
 using namespace std;
 
  /*
@@ -22,7 +23,7 @@ namespace InputUtils
             {
                 cin.clear();
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
-                cout << "Invalid input, please enter a number.\n";
+                Logger::log(WARING, "Invalid input, please enter a number.");
             }
             else
             {
@@ -45,11 +46,15 @@ namespace InputUtils
             value = getIntInput(prompt);
             if (value >= minVal && value <= maxVal)
             {
+                Logger::log(INFO, ("Valid bounded input received: " + to_string(value)).c_str());
                 return value;
             }
             else 
             {
-                cout << "Please enter a number between " << minVal << " and " << maxVal << ".\n";
+                string warnMsg = "Input out of bounds: " + to_string(value) +
+                    " (valid range: " + to_string(minVal) +
+                    " to " + to_string(maxVal) + ")";
+                Logger::log(WARING, warnMsg.c_str());
             }
         }
     }
@@ -68,10 +73,11 @@ namespace InputUtils
             getline(cin, value);
             if (value.empty())
             {
-                cout << "Input cannot be empty, please try again.\n";
+                Logger::log(WARING, "Input cannot be empty, please try again.");
             }
             else
             {
+                Logger::log(INFO, "Valid  string input received");
                 return value;
             }    
         }

@@ -3,26 +3,17 @@
 #include<iostream>
 #include<iomanip>
 #include<string>
+#include"Logger.h"
 #include"sqlite3.h"
 #include<fstream>
 
 using namespace std;
 
 // 构造函数，初始化数据库指针为 nullptr
-DBHelper::DBHelper() : db_(nullptr)
-{ 
-	printLog("DBHelper instance created");
-}
-
-
-// 辅助函数：在控制台输出带 [LOG] 前缀的日志（仅本文件使用）
-void printLog(const string& message)
-{
-	cout << "[LOG] " << message << endl;
-}
+DBHelper::DBHelper() : db_(nullptr){};
 
 //使用 get instance 创造一个唯一的dbHelper类
-DBHelper& DBHelper::getInstance()
+ DBHelper& DBHelper::getInstance()
 {
 	static DBHelper instance;
 	return instance;
@@ -41,12 +32,12 @@ bool DBHelper::open(const string& dbFile)
 	int rc = sqlite3_open(dbFile.c_str(), &db_);
 	if (rc != SQLITE_OK)
 	{
-		printLog("Opened Failed: " + string(sqlite3_errmsg(db_)));
+		Logger::log(ERROR,sqlite3_errmsg(db_));
 		db_ = nullptr;
 		return false;
 	}
 
-	printLog("Opened: " + dbFile);
+	Logger::log(INFO, "Opened database successfully");
 	return true;
 }
 
@@ -57,7 +48,7 @@ void DBHelper::close()
 	{
 		sqlite3_close(db_);
 		db_ = nullptr;
-		cout << "数据库已关闭" << endl;
+		Logger::log(INFO, "Closed database successfully");
 	}
 }
 
@@ -66,7 +57,7 @@ bool DBHelper::execute(const string& sql)
 {
 	if (!db_)
 	{
-		cerr << "数据库未打开" << endl;
+		Logger::log(ERROR, "Database not opened");
 		return false;
 	}
 
@@ -74,7 +65,7 @@ bool DBHelper::execute(const string& sql)
 	int rc = sqlite3_exec(db_, sql.c_str(), nullptr, 0, &errMsg);
 	if (rc != SQLITE_OK)
 	{
-		cerr << "SQL error : " << errMsg << endl;
+		Logger::log(ERROR, errMsg);
 		sqlite3_free(errMsg);
 		return false;
 	}
@@ -104,7 +95,12 @@ bool DBHelper::init()
             major TEXT
         );
     )";
-	return execute(sql);
+	bool result = execute(sql);
+	if (result)
+	{
+		Logger::log(INFO, "Student table initialized");
+	}
+	return result;
 }
 
  /*
@@ -118,13 +114,19 @@ bool DBHelper::init()
 bool DBHelper::addStudent(Students& student)
 {
  
-	if (!db_) return false;
-
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return false;
+	}
 	const char* sql = "INSERT INTO Student(name, age, major) VALUES (?, ?, ?);";
 	sqlite3_stmt* stmt = nullptr;
 
-	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-		std::cerr << "Prepare failed: " << sqlite3_errmsg(db_) << std::endl;
+	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK)
+	{
+		string err = "Prepare failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return false;
 	}
 
@@ -132,8 +134,11 @@ bool DBHelper::addStudent(Students& student)
 	sqlite3_bind_int(stmt, 2, student.getAge());
 	sqlite3_bind_text(stmt, 3, student.getMajor().c_str(), -1, SQLITE_TRANSIENT);
 
-	if (sqlite3_step(stmt) != SQLITE_DONE) {
-		std::cerr << "Insert failed: " << sqlite3_errmsg(db_) << std::endl;
+	if (sqlite3_step(stmt) != SQLITE_DONE)
+	{
+		string err = "Insert failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		sqlite3_finalize(stmt);
 		return false;
 	}
@@ -141,6 +146,7 @@ bool DBHelper::addStudent(Students& student)
 	// 获取自增 ID
 	int newId = static_cast<int>(sqlite3_last_insert_rowid(db_));
 	student.setId(newId);
+	Logger::log(INFO, ("Student added: " + student.getName()).c_str());
 
 	sqlite3_finalize(stmt);
 	return true;
@@ -149,15 +155,23 @@ bool DBHelper::addStudent(Students& student)
 // 查询并打印 students 表中的所有记录
 void DBHelper::displayALL()
 {
-	
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return;
+	}
 	const char* sql = "SELECT id,name,age,major FROM Student";
 	sqlite3_stmt* stmt = nullptr;
 
-	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-		cerr << "Prepare failed: " << sqlite3_errmsg(db_) << endl;
+	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK)
+	{
+		string err = "Prepare failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return ;
 	}
 
+	Logger::log(INFO, "Displaying all students");
 	while (sqlite3_step(stmt)==SQLITE_ROW)
 	{
 		int id = sqlite3_column_int(stmt, 0);
@@ -167,6 +181,7 @@ void DBHelper::displayALL()
 		cout << id << "\t" << name << "\t" << age << "\t" << major << endl;
 	}
 
+    Logger::log(INFO, "Display completed");
 	sqlite3_finalize(stmt);
 }
 
@@ -178,14 +193,19 @@ void DBHelper::displayALL()
 bool DBHelper::findById(int id, Students& student)
 {
    
-	if (!db_) return false;
-
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return false;
+	}
 	const char* sql = "SELECT* FROM Student WHERE id=?;";
 	sqlite3_stmt* stmt = nullptr;
 
 	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK)
 	{
-		std::cerr << "Prepare failed: " << sqlite3_errmsg(db_) << std::endl;
+		string err = "Prepare failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return false;
 	}
 
@@ -199,12 +219,13 @@ bool DBHelper::findById(int id, Students& student)
 		const char* foundMajor = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
 		
 		student = Students(foundId,foundName, foundAge, foundMajor);
-		
+		Logger::log(INFO, ("Student found with ID: " + to_string(id)).c_str());
 		sqlite3_finalize(stmt);
 		return true;
 	}
 	else
 	{
+		Logger::log(WARING, ("No student found with ID: " + to_string(id)).c_str());
 		sqlite3_finalize(stmt);
 		return false;
 	}
@@ -220,13 +241,20 @@ bool DBHelper::findById(int id, Students& student)
 bool DBHelper::deleteStudent(int id)
 {
 	
-	if (!db_) return false;
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return false;
+	}
+
 	const char* sql = "DELETE FROM Student WHERE id=?";
 	sqlite3_stmt* stmt = nullptr;
 
 	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK)
 	{
-		cerr << "Prepare failed: " << sqlite3_errmsg(db_) << endl;
+		string err = "Prepare failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return false;
 	}
 
@@ -234,11 +262,15 @@ bool DBHelper::deleteStudent(int id)
 
 	if (sqlite3_step(stmt)==SQLITE_DONE)
 	{
+		Logger::log(INFO, ("Student deleted with ID: " + to_string(id)).c_str());
 		sqlite3_finalize(stmt);
 		return true;
 	}
 	else
 	{
+		string err = "Delete failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		sqlite3_finalize(stmt);
 		return false;
 	}
@@ -255,13 +287,20 @@ bool DBHelper::deleteStudent(int id)
 bool DBHelper::updateStudent(const Students& student)
 {
   
-	if (!db_) return false;
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return false;
+	}
+
 	const char* sql = "UPDATE Student SET name = ?,age = ?, major = ? WHERE id = ?;";
     sqlite3_stmt* stmt = nullptr;
 
 	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK)
 	{
-		cerr << "Prepare failed: " << sqlite3_errmsg(db_) << endl;
+		string err = "Prepare failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return false;
 	}
 
@@ -271,11 +310,15 @@ bool DBHelper::updateStudent(const Students& student)
 	sqlite3_bind_int(stmt, 4, student.getId());
 	if (sqlite3_step(stmt))
 	{
+		Logger::log(INFO, ("Student updated with ID: " + to_string(student.getId())).c_str());
 		sqlite3_finalize(stmt);
 		return true;
 	}
 	else
 	{
+		string err = "Update failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		sqlite3_finalize(stmt);
 		return false;
 	}
@@ -285,17 +328,24 @@ bool DBHelper::updateStudent(const Students& student)
 void DBHelper:: displayALLSortedByName()
 {
 	
-	if (!db_) return;
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return;
+	}
+
 	const char* sql = "SELECT* FROM Student ORDER BY name ASC;";
 	sqlite3_stmt* stmt = nullptr;
 
 	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK)
 	{
-		cerr << "Prepare failed: " << sqlite3_errmsg(db_) << endl;
+		string err = "Prepare failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return;
 	}
 
-	cout << "\n--- All Students (Sorted by Name) ---\n";
+	Logger::log(INFO, "Displaying students sorted by name");
 	cout << left << setw(5) << "ID"
 		<< setw(15) << "Name"
 		<< setw(5) << "Age"
@@ -316,6 +366,7 @@ void DBHelper:: displayALLSortedByName()
 	}
 
 	sqlite3_finalize(stmt);
+	Logger::log(INFO, "Display sorted by name completed");
 }
 
     /*
@@ -324,18 +375,25 @@ void DBHelper:: displayALLSortedByName()
 	*/
 void DBHelper::displayALLSortedByAge(bool ascending)
 {
-	if (!db_) return;
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return;
+	}
+
 	string order = ascending ? "ASC" : "DESC";
 	string sql = "SELECT* FROM Student ORDER BY age "+order+" ;";
 	sqlite3_stmt* stmt = nullptr;
 
 	if (sqlite3_prepare_v2(db_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK)
 	{
-		cerr << "Prepare failed: " << sqlite3_errmsg(db_) << endl;
+		string err = "Prepare failed: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return;
 	}
 
-	cout << "\n--- All Students (Sorted by Name) ---\n";
+	Logger::log(INFO, ("Displaying students sorted by age " + order).c_str());
 	cout << left << setw(5) << "ID"
 		<< setw(15) << "Name"
 		<< setw(5) << "Age"
@@ -355,6 +413,7 @@ void DBHelper::displayALLSortedByAge(bool ascending)
 			<< major << endl;
 	}
 
+	Logger::log(INFO, "Display sorted by age completed");
 	sqlite3_finalize(stmt);
 }
 
@@ -362,43 +421,55 @@ void DBHelper::displayALLSortedByAge(bool ascending)
 void DBHelper::shouStatistics()
 {
 	
-	if (!db_) return;
+	if (!db_)
+	{
+		Logger::log(ERROR, "Database not opened");
+		return;
+	}
+
 	const char* countSql = "SELECT COUNT(*) FROM Student;";
 	const char* avgSql = "SELECT AVG(age) FROM Student;";
 
 	sqlite3_stmt* countStmt;
 	sqlite3_stmt* avgStmt;
+	Logger::log(INFO, "Calculating statistics");
 
 	if (sqlite3_prepare_v2(db_, countSql, -1, &countStmt, nullptr) != SQLITE_OK)
 	{
-		cerr << "Failed to prepare count statement: " << sqlite3_errmsg(db_) << endl;
-		return;
+		string err = "Failed to prepare count statement: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
+        return;
 	}
+		
 	if (sqlite3_step(countStmt) == SQLITE_ROW)
 	{
 		int total = sqlite3_column_int(countStmt, 0);
-		cout << "Total students: " << total << endl;
+		Logger::log(INFO, ("Total students: " + to_string(total)).c_str());
 	}
 	sqlite3_finalize(countStmt);
 
 
 	if (sqlite3_prepare_v2(db_, avgSql, -1, &avgStmt, nullptr) != SQLITE_OK)
 	{
-		cerr << "Failed to prepare avg statement: " << sqlite3_errmsg(db_) << endl;
+		string err = "Failed to prepare avg statement: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return;
 	}
 	if (sqlite3_step(avgStmt) == SQLITE_ROW)
 	{
 		double avgAge = sqlite3_column_double(avgStmt, 0);
 		if (sqlite3_column_type(avgStmt, 0) == SQLITE_NULL) {
-			cout << "Average age: N/A (no students)" << endl;
+			Logger::log(INFO, "Average age: N/A (no students)");
 		}
 		else {
-			cout << "Average age: " << fixed << setprecision(2) << avgAge << endl;
+			Logger::log(INFO, ("Average age: " + to_string(avgAge)).c_str());
 		}
 	}
-	sqlite3_finalize(avgStmt);
 
+	Logger::log(INFO, "Statistics calculation completed");
+	sqlite3_finalize(avgStmt);
 }
 
     /*
@@ -411,21 +482,25 @@ void DBHelper::exportToCSV(const string& filename)
 	
 	if (!db_)
 	{
-		cerr << "[Error] Database not opened.\n";
+		Logger::log(ERROR, "Database not opened");
 		return;
 	}
+
 	const char* sql = "SELECT * FROM Student;";
 	sqlite3_stmt* stmt;
 
-	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-		cerr << "Failed to prepare statement: " << sqlite3_errmsg(db_) << endl;
+	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) 
+	{
+		string err = "Failed to prepare statement: ";
+		err += sqlite3_errmsg(db_);
+		Logger::log(ERROR, err.c_str());
 		return;
 	}
 
 	ofstream outFile(filename);
 	if (!outFile)
 	{
-		cerr << "Cannot open file: " << filename << endl;
+		Logger::log(ERROR, ("Cannot open file: " + filename).c_str());
 		sqlite3_finalize(stmt);
 		return;
 	}
@@ -443,6 +518,5 @@ void DBHelper::exportToCSV(const string& filename)
 
 	outFile.close();
 	sqlite3_finalize(stmt);
-	cout << "Exported to " << filename << " successfully.\n";
-	
+	Logger::log(INFO, ("Data exported to: " + filename).c_str());
 }

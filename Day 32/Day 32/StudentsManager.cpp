@@ -11,7 +11,7 @@ StudentsManager::StudentsManager(DBHelper& dbHelper)
 void StudentsManager::addStudent()
 {
     string name = InputUtils::getNonEmptyStringInput("Enter student name: ");
-    int age = InputUtils::getBoundedIntInput("Enter student age: ", 0, 150);
+    int age = InputUtils::getBoundedIntInput("Enter student age: ", 1, 99);
     string major = InputUtils::getNonEmptyStringInput("Enter student major: ");
 
     Students s(0,name,age,major);
@@ -45,7 +45,7 @@ void StudentsManager::updateStudent()
 {
     int id = InputUtils::getIntInput("Enter ID to update: ");
     string name = InputUtils::getNonEmptyStringInput("Enter new name: ");
-    int age = InputUtils::getBoundedIntInput("Enter new age: ", 0, 150);
+    int age = InputUtils::getBoundedIntInput("Enter new age: ", 1, 99);
     string major = InputUtils::getNonEmptyStringInput("Enter new major: ");
     Students s(id, name, age, major);
     dbHelper_.updateStudent(s);

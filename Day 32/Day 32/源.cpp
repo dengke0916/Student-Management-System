@@ -3,6 +3,7 @@
 #include"Students.h"
 #include"DBHelper.h"
 #include"Utils.h"
+#include"Logger.h"
 #include"StudentsManager.h"
 #include"sqlite3.h"
 using namespace std;
@@ -21,11 +22,12 @@ void showMenu()
     cout << "9.Show Statistics(total people and average age)\n";
     cout << "10.Export to CSV\n";
     cout << "0. Exit\n";
-    cout << "Choose an option: ";
 }
 
 int main()
 {
+    Logger::log(INFO, "=== Student Management System Starting ===");
+
     DBHelper& dbHelper = DBHelper::getInstance();
     if (!dbHelper.open("students.db")) return 1;
     if (!dbHelper.init()) return 1;
@@ -105,6 +107,6 @@ int main()
 
     } while (choice != 0);
 
-
+    Logger::log(INFO, "=== Student Management System Exited Normally ===");
     return 0;
 }
