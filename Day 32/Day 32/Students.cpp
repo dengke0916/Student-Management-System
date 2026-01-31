@@ -65,5 +65,5 @@ void Students::printInfo() const
 
 string Students::toCSV() const
 {
-	return to_string(id) + ','+name+','+to_string(age) +","+major;
+	return to_string(id) + ',' + name + ',' + to_string(age) + "," + major;
 }

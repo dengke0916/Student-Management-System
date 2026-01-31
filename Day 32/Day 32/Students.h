@@ -18,10 +18,10 @@ public:
 	string getName() const;
 	int getAge() const;
 	string getMajor() const;
-	
-	void setId(int newId);               
-	void setName(const std::string& newName); 
-	void setAge(int newAge);              
+
+	void setId(int newId);
+	void setName(const std::string& newName);
+	void setAge(int newAge);
 	void setMajor(const std::string& newMajor);
 
 	void printInfo() const;

@@ -25,13 +25,13 @@ public:
 	bool init();
 
 	bool addStudent(Students& student);
-	void displayALL();
+	void displayAll();
 	bool findById(int id, Students& student);
 	bool deleteStudent(int id);
 	bool updateStudent(const Students& student);
-	void displayALLSortedByName();
-	void displayALLSortedByAge(bool ascending);
-	void shouStatistics();
+	void displayAllSortedByName();
+	void displayAllSortedByAge(bool ascending);
+	void showStatistics();
 	void exportToCSV(const string& filename);
 private:
 	DBHelper();
