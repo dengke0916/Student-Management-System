@@ -3,7 +3,9 @@
 #include <string>
 using namespace std;
 
+class Students;
 struct sqlite3;
+
 
 class DBHelper
 {
@@ -21,6 +23,7 @@ public:
 
 	~DBHelper();
 	bool init();
+	bool addStudent(Students& student);
 
 private:
 	DBHelper();

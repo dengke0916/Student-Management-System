@@ -1,6 +1,8 @@
+#include "Students.h"
 #include "DBHelper.h"
 #include<iostream>
 #include"sqlite3.h"
+
 
 using namespace std;
 
@@ -71,4 +73,32 @@ bool DBHelper::init()
         );
     )";
 	return execute(sql);
+}
+
+bool DBHelper::addStudent(Students& student) {
+	if (!db_) return false;
+
+	const char* sql = "INSERT INTO Student(name, age, major) VALUES (?, ?, ?);";
+	sqlite3_stmt* stmt = nullptr;
+
+	if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+		std::cerr << "Prepare failed: " << sqlite3_errmsg(db_) << std::endl;
+		return false;
+	}
+
+	sqlite3_bind_text(stmt, 1, student.getName().c_str(), -1, SQLITE_STATIC);
+	sqlite3_bind_int(stmt, 2, student.getAge());
+	sqlite3_bind_text(stmt, 3, student.getMajor().c_str(), -1, SQLITE_STATIC);
+
+	if (sqlite3_step(stmt) != SQLITE_DONE) {
+		std::cerr << "Insert failed: " << sqlite3_errmsg(db_) << std::endl;
+		sqlite3_finalize(stmt);
+		return false;
+	}
+
+	int newId = static_cast<int>(sqlite3_last_insert_rowid(db_));
+	student.setId(newId);
+
+	sqlite3_finalize(stmt);
+	return true;
 }

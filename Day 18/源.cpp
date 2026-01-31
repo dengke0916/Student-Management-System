@@ -4,7 +4,7 @@ using namespace std;
 
 int main()
 {
-	DBHelper& dbhelper = DBHelper::getInstance();
+	static DBHelper& dbhelper = DBHelper::getInstance();
 
 	if (!dbhelper.open("students.db"))
 	{

@@ -1,0 +1,13 @@
+# Visual Studio 临时文件
+.vs/
+*/.vs/
+
+# 编译输出
+Debug/
+Release/
+x64/
+ipch/
+*.sdf
+*.opensdf
+*.suo
+*.user

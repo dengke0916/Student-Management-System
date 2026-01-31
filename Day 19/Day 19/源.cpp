@@ -8,7 +8,7 @@ int main() {
     if (!dbHelper.open("students.db")) return 1;
     if (!dbHelper.init()) return 1;
 
-    Students s(0, "Alice", 20, "Computer Science");
+    Students s(0, "DengKe", 21, "authentic technology");
     if (dbHelper.addStudent(s)) {
         std::cout << "添加成功，学生ID: " << s.getId() << std::endl;
     }
